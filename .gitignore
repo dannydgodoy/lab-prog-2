@@ -1,0 +1,9 @@
+# Ejecutables compilados
+*.exe
+*.out
+
+# Archivos de objetos
+*.o
+
+# Carpetas temporales de VS Code
+.vscode/
