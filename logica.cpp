@@ -80,4 +80,91 @@ Equipo* agregarEquipo(SistemaDeportivo* s, const char* nombre, const char* ciuda
     s->siguienteIdEquipo++;
 
     return &s->equipos[pos]; 
+
 }
+
+// --- BÚSQUEDA Y LISTADO DE EQUIPOS ---
+
+// Retorna puntero al equipo con ese ID, o nullptr si no existe [cite: 140, 141]
+Equipo* buscarEquipoPorID(SistemaDeportivo* s, int id) {
+    for (int i = 0; i < s->numEquipos; i++) {
+        if (s->equipos[i].id == id) {
+            return &s->equipos[i]; // Retornamos la dirección de memoria exacta
+        }
+    }
+    return nullptr;
+}
+
+Equipo** buscarEquiposPorNombre(SistemaDeportivo* s, const char* subcadena, int* cantidad) {
+    *cantidad = 0;
+    
+    // 1. Primero contamos cuántos coinciden para saber de qué tamaño crear el arreglo dinámico
+    for (int i = 0; i < s->numEquipos; i++) {
+        if (strstr(s->equipos[i].nombre, subcadena) != nullptr) {
+            (*cantidad)++;
+        }
+    }
+    
+    if (*cantidad == 0) return nullptr;
+    
+    Equipo** lista = new Equipo*[*cantidad];
+    int pos = 0;
+    
+    for (int i = 0; i < s->numEquipos; i++) {
+        if (strstr(s->equipos[i].nombre, subcadena) != nullptr) {
+            lista[pos++] = &s->equipos[i];
+        }
+    }
+    return lista;
+}
+
+Equipo** listarEquipos(SistemaDeportivo* s, int* cantidad) {
+    *cantidad = s->numEquipos;
+    if (*cantidad == 0) return nullptr;
+    
+    Equipo** lista = new Equipo*[*cantidad];
+    for (int i = 0; i < s->numEquipos; i++) {
+        lista[i] = &s->equipos[i];
+    }
+    return lista;
+}
+
+
+bool actualizarEquipo(SistemaDeportivo* s, int id, Equipo equipoActualizado) {
+    Equipo* eq = buscarEquipoPorID(s, id);
+    if (eq == nullptr) return false;
+    
+    // Solo actualizamos los datos básicos permitidos
+    strcpy(eq->nombre, equipoActualizado.nombre);
+    strcpy(eq->ciudad, equipoActualizado.ciudad);
+    strcpy(eq->entrenador, equipoActualizado.entrenador);
+    
+    return true; // Éxito
+}
+
+bool eliminarEquipo(SistemaDeportivo* s, int id) {
+    Equipo* eq = buscarEquipoPorID(s, id);
+    if (eq == nullptr) return false;
+    
+    for (int i = 0; i < s->numPartidos; i++) {
+        if (s->partidos[i].idEquipoLocal == id || s->partidos[i].idEquipoVisitante == id) {
+            return false; // Rechaza la eliminación
+        }
+    }
+    
+    int posicionArreglo = -1;
+    for (int i = 0; i < s->numEquipos; i++) {
+        if (s->equipos[i].id == id) {
+            posicionArreglo = i;
+            break;
+        }
+    }
+    
+    for (int i = posicionArreglo; i < s->numEquipos - 1; i++) {
+        s->equipos[i] = s->equipos[i + 1];
+    }
+    
+    s->numEquipos--; // Reducimos el contador lógico
+    return true;
+}
+
