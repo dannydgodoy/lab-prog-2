@@ -6,7 +6,7 @@
 using namespace std;
 
 
-   //PROTOTIPOS DE LA CAPA DE LÓGICA 
+//  PROTOTIPOS DE LA CAPA DE LÓGICA 
 
 void inicializarSistema(SistemaDeportivo* s, Torneo torneo);
 void liberarSistema(SistemaDeportivo* s);
@@ -28,9 +28,16 @@ Jugador** listarJugadoresPorEquipo(SistemaDeportivo* s, int idEquipo, int* canti
 bool actualizarJugador(SistemaDeportivo* s, int id, Jugador jugadorActualizado);
 bool eliminarJugador(SistemaDeportivo* s, int id);
 
+// Partidos
+Partido* agregarPartido(SistemaDeportivo* s, int idLocal, int idVisitante, const char* fecha, const char* descripcion);
+Partido* buscarPartidoPorID(SistemaDeportivo* s, int id);
+Partido** listarPartidos(SistemaDeportivo* s, int* cantidad);
+bool actualizarPartido(SistemaDeportivo* s, int id, int puntosLocal, int puntosVisitante, const char* estado);
+bool eliminarPartido(SistemaDeportivo* s, int id);
 
 
-//   CAPA DE PRESENTACIÓN: EQUIPOS
+
+//  CAPA DE PRESENTACIÓN: EQUIPOS 
 
 void mostrarEquipo(Equipo* equipo) {
     if (equipo == nullptr) return;
@@ -162,7 +169,7 @@ void menuEliminarEquipo(SistemaDeportivo* s) {
 
 
 
-        // CAPA DE PRESENTACIÓN: JUGADORES 
+//  CAPA DE PRESENTACIÓN: JUGADORES 
 
 void mostrarJugador(Jugador* jugador, SistemaDeportivo* s) {
     if (jugador == nullptr) return;
@@ -356,9 +363,138 @@ void menuEliminarJugador(SistemaDeportivo* s) {
 }
 
 
+//  CAPA DE PRESENTACIÓN: PARTIDOS 
+void mostrarPartido(Partido* p, SistemaDeportivo* s) {
+    if (p == nullptr) return;
+    cout << "\n--- Detalles del Partido ---" << endl;
+    cout << "ID: " << p->id << " | Fecha: " << p->fecha << endl;
+    cout << "Descripcion: " << p->descripcion << endl;
+    cout << "Estado: " << p->estado << endl;
+    
+    // Cruce de punteros para mostrar los nombres reales
+    Equipo* eqLocal = buscarEquipoPorID(s, p->idEquipoLocal);
+    Equipo* eqVisit = buscarEquipoPorID(s, p->idEquipoVisitante);
+    
+    const char* nombreLocal = (eqLocal != nullptr) ? eqLocal->nombre : "[ELIMINADO]";
+    const char* nombreVisitante = (eqVisit != nullptr) ? eqVisit->nombre : "[ELIMINADO]";
 
-          // MENÚS PRINCIPALES 
+    cout << "\n  " << nombreLocal << " [" << p->puntosLocal << "] vs [" << p->puntosVisitante << "] " << nombreVisitante << "\n";
+    cout << "----------------------------\n" << endl;
+}
 
+void menuRegistrarPartido(SistemaDeportivo* s) {
+    int idLocal, idVisitante;
+    char fecha[11], descripcion[200];
+
+    cout << "\n--- REGISTRAR NUEVO PARTIDO ---" << endl;
+    if (s->numEquipos < 2) {
+        cout << "ERROR: Debe registrar al menos 2 equipos en el sistema para crear un partido." << endl;
+        return;
+    }
+
+    cout << "Ingrese el ID del equipo LOCAL: ";
+    cin >> idLocal;
+    cout << "Ingrese el ID del equipo VISITANTE: ";
+    cin >> idVisitante;
+
+    cout << "Ingrese la fecha del partido (YYYY-MM-DD): ";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cin.getline(fecha, 11);
+    cout << "Ingrese una descripcion (ej. Fase de Grupos - Jornada 1): ";
+    cin.getline(descripcion, 200);
+
+    Partido* resultado = agregarPartido(s, idLocal, idVisitante, fecha, descripcion);
+    
+    if (resultado == nullptr) {
+        cout << "ERROR: No se pudo registrar el partido. Verifique que ambos equipos existan y no sean el mismo." << endl;
+        return;
+    }
+
+    cout << "\nExito: Partido registrado correctamente." << endl;
+    mostrarPartido(resultado, s);
+}
+
+void menuListarPartidos(SistemaDeportivo* s) {
+    cout << "\n--- LISTADO DE PARTIDOS ---" << endl;
+    int cantidad = 0;
+    Partido** lista = listarPartidos(s, &cantidad);
+
+    if (lista == nullptr || cantidad == 0) {
+        cout << "No hay partidos registrados en el sistema." << endl;
+        return;
+    }
+
+    for (int i = 0; i < cantidad; i++) {
+        mostrarPartido(lista[i], s);
+    }
+    delete[] lista;
+}
+
+void menuActualizarPartido(SistemaDeportivo* s) {
+    int id, ptosLocal, ptosVisitante;
+    char estado[12];
+
+    cout << "\n--- ACTUALIZAR RESULTADO DE PARTIDO ---" << endl;
+    cout << "Ingrese el ID del partido a actualizar: ";
+    cin >> id;
+
+    Partido* p = buscarPartidoPorID(s, id);
+    if (p == nullptr) {
+        cout << "ERROR: No existe ningun partido con ID " << id << "." << endl;
+        return;
+    }
+
+    mostrarPartido(p, s);
+
+    cout << "Ingrese los puntos/goles del equipo LOCAL: ";
+    cin >> ptosLocal;
+    cout << "Ingrese los puntos/goles del equipo VISITANTE: ";
+    cin >> ptosVisitante;
+    cout << "Ingrese el estado (PROGRAMADO, EN JUEGO, FINALIZADO): ";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cin.getline(estado, 12);
+
+    char confirmacion;
+    cout << "\n¿Guardar cambios? (S/N): ";
+    cin >> confirmacion;
+
+    if (toupper(confirmacion) == 'S') {
+        actualizarPartido(s, id, ptosLocal, ptosVisitante, estado);
+        cout << "Exito: Resultado del partido actualizado correctamente." << endl;
+    } else {
+        cout << "Actualizacion cancelada." << endl;
+    }
+}
+
+void menuEliminarPartido(SistemaDeportivo* s) {
+    int id;
+    char confirmacion;
+    cout << "\n--- ELIMINAR PARTIDO ---" << endl;
+    cout << "Ingrese el ID del partido a eliminar: ";
+    cin >> id;
+
+    Partido* p = buscarPartidoPorID(s, id);
+    if (p == nullptr) {
+        cout << "ERROR: No existe ningun partido con ID " << id << "." << endl;
+        return;
+    }
+
+    mostrarPartido(p, s);
+    cout << "¿Seguro que desea eliminar este partido? (S/N): ";
+    cin >> confirmacion;
+
+    if (toupper(confirmacion) == 'S') {
+        eliminarPartido(s, id);
+        cout << "Exito: Partido eliminado correctamente." << endl;
+    } else {
+        cout << "Eliminacion cancelada." << endl;
+    }
+}
+
+
+// ==========================================
+// --- MENÚS PRINCIPALES ---
+// ==========================================
 void menuGestionEquipos(SistemaDeportivo* s) {
     int opcion;
     do {
@@ -374,6 +510,13 @@ void menuGestionEquipos(SistemaDeportivo* s) {
         cout << "===========================================" << endl;
         cout << "Seleccione una opcion: ";
         cin >> opcion;
+        
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            opcion = -1;
+        }
+        
 
         switch (opcion) {
             case 1: menuRegistrarEquipo(s); break;
@@ -403,6 +546,13 @@ void menuGestionJugadores(SistemaDeportivo* s) {
         cout << "===========================================" << endl;
         cout << "Seleccione una opcion: ";
         cin >> opcion;
+        
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            opcion = -1;
+        }
+        
 
         switch (opcion) {
             case 1: menuRegistrarJugador(s); break;
@@ -417,9 +567,42 @@ void menuGestionJugadores(SistemaDeportivo* s) {
     } while (opcion != 0);
 }
 
+void menuGestionPartidos(SistemaDeportivo* s) {
+    int opcion;
+    do {
+        cout << "\n===========================================" << endl;
+        cout << "         GESTION DE PARTIDOS               " << endl;
+        cout << "===========================================" << endl;
+        cout << "  1. Registrar partido                     " << endl;
+        cout << "  2. Listar todos los partidos             " << endl;
+        cout << "  3. Actualizar resultado                  " << endl;
+        cout << "  4. Eliminar partido                      " << endl;
+        cout << "  0. Volver al menu principal              " << endl;
+        cout << "===========================================" << endl;
+        cout << "Seleccione una opcion: ";
+        cin >> opcion;
+        
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            opcion = -1;
+        }
+        
 
-//    PUNTO DE ENTRADA 
+        switch (opcion) {
+            case 1: menuRegistrarPartido(s); break;
+            case 2: menuListarPartidos(s); break;
+            case 3: menuActualizarPartido(s); break;
+            case 4: menuEliminarPartido(s); break;
+            case 0: cout << "Volviendo al menu principal..." << endl; break;
+            default: cout << "Opcion invalida. Intente de nuevo." << endl;
+        }
+    } while (opcion != 0);
+}
 
+// ==========================================
+// --- PUNTO DE ENTRADA ---
+// ==========================================
 int main() {
     SistemaDeportivo miSistema;
     Torneo miTorneo = {"Liga Apertura 2026", "Futbol", "GRUPOS", "2026-06-01", "2026-12-15"};
@@ -435,17 +618,24 @@ int main() {
         cout << "===========================================" << endl;
         cout << "  1. Gestion de Equipos                    " << endl;
         cout << "  2. Gestion de Jugadores                  " << endl;
-        cout << "  3. Gestion de Partidos  (En construccion)" << endl;
+        cout << "  3. Gestion de Partidos                   " << endl;
         cout << "  4. Tabla de Posiciones  (En construccion)" << endl;
         cout << "  0. Salir                                 " << endl;
         cout << "===========================================" << endl;
         cout << "Seleccione una opcion: ";
         cin >> opcion;
-
+    
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            opcion = -1;
+        }
+        
         switch (opcion) {
             case 1: menuGestionEquipos(&miSistema); break;
             case 2: menuGestionJugadores(&miSistema); break;
-            case 3: case 4: cout << "\n[!] Funcion en desarrollo para proximos dias.\n"; break;
+            case 3: menuGestionPartidos(&miSistema); break;
+            case 4: cout << "\n[!] Funcion en desarrollo para proximos dias.\n"; break;
             case 0: cout << "\nCerrando sistema..." << endl; break;
             default: cout << "Opcion invalida. Intente de nuevo." << endl;
         }
@@ -455,4 +645,4 @@ int main() {
     cout << "Memoria dinamica liberada con exito." << endl;
     
     return 0;
-}
+    }

@@ -235,4 +235,86 @@ bool eliminarJugador(SistemaDeportivo* s, int id) {
     }
     s->numJugadores--;
     return true;
+
+}
+// LÓGICA DE PARTIDOS ---
+
+
+void redimensionarPartidos(SistemaDeportivo* s) {
+    int nuevaCapacidad = s->capacidadPartidos * 2;
+    Partido* nuevosPartidos = new Partido[nuevaCapacidad];
+    for (int i = 0; i < s->numPartidos; i++) {
+        nuevosPartidos[i] = s->partidos[i];
+    }
+    delete[] s->partidos;
+    s->partidos = nuevosPartidos;
+    s->capacidadPartidos = nuevaCapacidad;
+}
+
+Partido* agregarPartido(SistemaDeportivo* s, int idLocal, int idVisitante, const char* fecha, const char* descripcion) {
+    Equipo* eqLocal = buscarEquipoPorID(s, idLocal);
+    Equipo* eqVisitante = buscarEquipoPorID(s, idVisitante);
+
+    if (eqLocal == nullptr || eqVisitante == nullptr) return nullptr; // Uno o ambos no existen
+    if (idLocal == idVisitante) return nullptr; // No pueden jugar contra sí mismos
+
+    if (s->numPartidos == s->capacidadPartidos) {
+        redimensionarPartidos(s);
+    }
+
+    int pos = s->numPartidos;
+    s->partidos[pos].id = s->siguienteIdPartido++;
+    s->partidos[pos].idEquipoLocal = idLocal;
+    s->partidos[pos].idEquipoVisitante = idVisitante;
+    s->partidos[pos].puntosLocal = 0; // Arrancan 0-0
+    s->partidos[pos].puntosVisitante = 0;
+    strcpy(s->partidos[pos].fecha, fecha);
+    strcpy(s->partidos[pos].estado, "PROGRAMADO"); 
+    strcpy(s->partidos[pos].descripcion, descripcion);
+
+    s->numPartidos++;
+    return &s->partidos[pos];
+}
+
+Partido* buscarPartidoPorID(SistemaDeportivo* s, int id) {
+    for (int i = 0; i < s->numPartidos; i++) {
+        if (s->partidos[i].id == id) return &s->partidos[i];
+    }
+    return nullptr;
+}
+
+Partido** listarPartidos(SistemaDeportivo* s, int* cantidad) {
+    *cantidad = s->numPartidos;
+    if (*cantidad == 0) return nullptr;
+
+    Partido** lista = new Partido*[*cantidad];
+    for (int i = 0; i < s->numPartidos; i++) {
+        lista[i] = &s->partidos[i];
+    }
+    return lista;
+}
+
+bool actualizarPartido(SistemaDeportivo* s, int id, int puntosLocal, int puntosVisitante, const char* estado) {
+    Partido* p = buscarPartidoPorID(s, id);
+    if (p == nullptr) return false;
+
+    p->puntosLocal = puntosLocal;
+    p->puntosVisitante = puntosVisitante;
+    strcpy(p->estado, estado);
+
+    return true;
+}
+
+bool eliminarPartido(SistemaDeportivo* s, int id) {
+    int pos = -1;
+    for (int i = 0; i < s->numPartidos; i++) {
+        if (s->partidos[i].id == id) { pos = i; break; }
+    }
+    if (pos == -1) return false;
+
+    for (int i = pos; i < s->numPartidos - 1; i++) {
+        s->partidos[i] = s->partidos[i + 1];
+    }
+    s->numPartidos--;
+    return true;
 }
